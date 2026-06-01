@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Loan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff;
+    --ink:#0a0a0a;
+    --pink:#ff1f8e;
+    --card-black:#0a0a0a;
+    --card-purple:#6d28d9;
+    --card-pink:#ec4899;
+    --display:"Syne", system-ui, sans-serif;
+    --mono:"Space Mono", ui-monospace, monospace;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--mono);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px 18px;
+    min-height:100dvh;
+    position:relative;
+  }
+
+  /* ---------- Title ---------- */
+  #title{
+    font-family:var(--display);
+    font-weight:800;
+    font-size:clamp(28px, 8.5vw, 46px);
+    letter-spacing:-0.02em;
+    text-transform:uppercase;
+    text-align:center;
+    line-height:0.98;
+    margin:0 0 26px;
+    color:var(--ink);
+    transition:opacity .18s ease, transform .18s ease;
+    max-width:92vw;
+  }
+
+  /* ---------- Card / flip ---------- */
+  .scene{
+    width:min(86vw, 360px);
+    aspect-ratio:1.586 / 1;
+    perspective:1400px;
+    cursor:pointer;
+    flex:0 0 auto;
+  }
+  .flipper{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    transition:transform .85s cubic-bezier(.55,.1,.3,1);
+  }
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    border-radius:22px;
+    overflow:hidden;
+    box-shadow:0 26px 50px -22px rgba(0,0,0,.55);
+    transition:background .2s ease;
+  }
+  .face.back{ transform:rotateY(180deg); }
+
+  /* card surface decorations (no text, no currency symbols) */
+  .chip{
+    position:absolute;
+    top:24%;
+    left:9%;
+    width:18%;
+    height:21%;
+    border-radius:8px;
+    background:linear-gradient(135deg,#f4f4f4,#bdbdbd 45%,#ededed 70%,#9a9a9a);
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35);
+  }
+  .chip::before, .chip::after{
+    content:"";
+    position:absolute;
+    left:0; right:0;
+    height:1.5px;
+    background:rgba(0,0,0,.35);
+  }
+  .chip::before{ top:38%; }
+  .chip::after{ top:64%; }
+  .wave{
+    position:absolute;
+    top:25%;
+    left:33%;
+    width:20%;
+    height:20%;
+    opacity:.9;
+  }
+  .wave svg{ width:100%; height:100%; display:block; }
+  .stripe{
+    position:absolute;
+    left:0; right:0;
+    bottom:20%;
+    height:16%;
+    background:rgba(0,0,0,.22);
+  }
+  .dots{
+    position:absolute;
+    left:9%;
+    bottom:7%;
+    display:flex;
+    gap:7px;
+  }
+  .dots span{
+    width:9px; height:9px;
+    border-radius:50%;
+    background:rgba(255,255,255,.55);
+  }
+
+  /* ---------- NEXT button ---------- */
+  #next{
+    margin-top:34px;
+    border:none;
+    background:var(--pink);
+    color:#fff;
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:clamp(17px,4.6vw,21px);
+    letter-spacing:.32em;
+    text-transform:uppercase;
+    padding:18px 0;
+    width:min(86vw,360px);
+    border-radius:16px;
+    cursor:pointer;
+    box-shadow:0 16px 34px -16px var(--pink);
+    transition:transform .12s ease, filter .12s ease, opacity .25s ease;
+  }
+  #next:active{ transform:scale(.97); filter:brightness(1.06); }
+
+  /* ---------- Sliders ---------- */
+  #sliders{
+    width:min(86vw,360px);
+    margin-top:30px;
+    display:none;
+    flex-direction:column;
+    gap:26px;
+    animation:rise .4s ease both;
+  }
+  #sliders.show{ display:flex; }
+  @keyframes rise{ from{opacity:0; transform:translateY(22px);} to{opacity:1; transform:none;} }
+
+  .field .row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:12px;
+  }
+  .field .label{
+    font-weight:700;
+    letter-spacing:.28em;
+    font-size:clamp(14px,3.8vw,17px);
+    text-transform:uppercase;
+  }
+  .field .val{
+    font-family:var(--display);
+    font-weight:800;
+    font-size:clamp(22px,7vw,30px);
+    line-height:1;
+  }
+
+  input[type=range]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:10px;
+    border-radius:999px;
+    background:#e6e6e6;
+    outline:none;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:34px; height:34px;
+    border-radius:50%;
+    background:var(--ink);
+    border:5px solid #fff;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:34px; height:34px;
+    border-radius:50%;
+    background:var(--ink);
+    border:5px solid #fff;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+    cursor:pointer;
+  }
+
+  /* ---------- Push notification ---------- */
+  #push{
+    position:fixed;
+    top:14px;
+    left:50%;
+    transform:translate(-50%,-180%);
+    width:min(92vw,420px);
+    background:#0a0a0a;
+    color:#fff;
+    border-radius:20px;
+    padding:16px 18px;
+    display:flex;
+    gap:14px;
+    align-items:center;
+    box-shadow:0 24px 50px -16px rgba(0,0,0,.55);
+    z-index:50;
+    transition:transform .55s cubic-bezier(.2,.9,.25,1);
+  }
+  #push.show{ transform:translate(-50%,0); }
+  #push .ic{
+    flex:0 0 auto;
+    width:46px; height:46px;
+    border-radius:12px;
+    background:var(--pink);
+    display:flex; align-items:center; justify-content:center;
+  }
+  #push .ic svg{ width:26px; height:26px; }
+  #push .txt b{
+    display:block;
+    font-family:var(--display);
+    font-weight:800;
+    font-size:16px;
+    letter-spacing:.01em;
+  }
+  #push .txt span{
+    display:block;
+    font-size:13px;
+    opacity:.82;
+    margin-top:2px;
+  }
+
+  /* ---------- Confetti ---------- */
+  #confetti{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:40;
+  }
+</style>
+</head>
+<body>
+
+  <h1 id="title">BUSINESS LOAN</h1>
+
+  <div class="scene" id="scene">
+    <div class="flipper" id="flipper">
+      <div class="face front" id="faceFront" style="background:var(--card-black)">
+        <div class="chip"></div>
+        <div class="wave"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M9 6a9 9 0 0 1 0 12"/><path d="M13 4a13 13 0 0 1 0 16"/><path d="M5 8a5 5 0 0 1 0 8"/></svg></div>
+        <div class="stripe"></div>
+        <div class="dots"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div class="face back" id="faceBack" style="background:var(--card-purple)">
+        <div class="chip"></div>
+        <div class="wave"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M9 6a9 9 0 0 1 0 12"/><path d="M13 4a13 13 0 0 1 0 16"/><path d="M5 8a5 5 0 0 1 0 8"/></svg></div>
+        <div class="stripe"></div>
+        <div class="dots"><span></span><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="next">NEXT</button>
+
+  <div id="sliders">
+    <div class="field">
+      <div class="row"><span class="label">Amount</span><span class="val" id="amtVal">5000</span></div>
+      <input type="range" id="amount" min="500" max="50000" step="500" value="5000">
+    </div>
+    <div class="field">
+      <div class="row"><span class="label">Months</span><span class="val" id="monVal">12</span></div>
+      <input type="range" id="months" min="3" max="60" step="1" value="12">
+    </div>
+  </div>
+
+  <div id="push">
+    <div class="ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <div class="txt">
+      <b id="pushTitle">Congratulations!</b>
+      <span id="pushBody">credited to your card!</span>
+    </div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+<script>
+(function(){
+  const CARDS = [
+    { color:getCSS('--card-black'),  title:"BUSINESS LOAN" },
+    { color:getCSS('--card-purple'), title:"EDUCATION LOAN" },
+    { color:getCSS('--card-pink'),   title:"PERSONAL LOAN" }
+  ];
+
+  function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+  const titleEl  = document.getElementById('title');
+  const flipper  = document.getElementById('flipper');
+  const front    = document.getElementById('faceFront');
+  const back     = document.getElementById('faceBack');
+  const nextBtn  = document.getElementById('next');
+  const scene    = document.getElementById('scene');
+  const sliders  = document.getElementById('sliders');
+
+  let index = 0;          // which card is shown
+  let rotation = 0;        // accumulated rotateY
+  let animating = false;
+  let opened = false;      // sliders revealed
+
+  // ----- Flip to next card -----
+  function goNext(){
+    if(animating || opened) return;
+    if(index >= CARDS.length - 1) return;   // last card: advance via card tap
+    animating = true;
+    index++;
+    rotation += 180;
+
+    // The face that will become visible after this flip
+    const showingBack = (rotation % 360) !== 0;
+    const targetFace = showingBack ? back : front;
+    targetFace.style.background = CARDS[index].color;
+
+    flipper.style.transform = 'rotateY(' + rotation + 'deg)';
+
+    // swap title around the half-way point of the flip
+    setTimeout(() => {
+      titleEl.style.opacity = '0';
+      titleEl.style.transform = 'translateY(-6px)';
+      setTimeout(() => {
+        titleEl.textContent = CARDS[index].title;
+        titleEl.style.opacity = '1';
+        titleEl.style.transform = 'none';
+      }, 120);
+    }, 300);
+
+    setTimeout(() => {
+      animating = false;
+      if(index === CARDS.length - 1){
+        // pink card reached -> NEXT becomes inert, tapping the card opens sliders
+        nextBtn.style.opacity = '0.4';
+      }
+    }, 870);
+  }
+
+  nextBtn.addEventListener('click', goNext);
+
+  // ----- Tap the (last) card to reveal sliders -----
+  scene.addEventListener('click', () => {
+    if(index !== CARDS.length - 1 || animating || opened) return;
+    opened = true;
+    nextBtn.style.display = 'none';
+    sliders.classList.add('show');
+    sliders.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+
+  // ----- Sliders -----
+  const amount = document.getElementById('amount');
+  const months = document.getElementById('months');
+  const amtVal = document.getElementById('amtVal');
+  const monVal = document.getElementById('monVal');
+
+  let movedA = false, movedM = false, fired = false;
+
+  function paint(el){
+    const pct = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.background = 'linear-gradient(90deg, var(--ink) 0%, var(--ink) ' + pct + '%, #e6e6e6 ' + pct + '%, #e6e6e6 100%)';
+  }
+  paint(amount); paint(months);
+
+  amount.addEventListener('input', () => { amtVal.textContent = amount.value; paint(amount); });
+  months.addEventListener('input', () => { monVal.textContent = months.value; paint(months); });
+
+  amount.addEventListener('change', () => { movedA = true; maybeFire(); });
+  months.addEventListener('change', () => { movedM = true; maybeFire(); });
+
+  function maybeFire(){
+    if(movedA && movedM && !fired){
+      fired = true;
+      showPush(amount.value);
+      launchConfetti();
+    }
+  }
+
+  // ----- Push notification -----
+  const push = document.getElementById('push');
+  const pushBody = document.getElementById('pushBody');
+  function showPush(amt){
+    pushBody.textContent = amt + ' credited to your card!';
+    push.classList.add('show');
+    setTimeout(() => push.classList.remove('show'), 5200);
+  }
+
+  // ----- Confetti -----
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  let W, H, pieces = [], raf = null, endAt = 0;
+  const COLORS = ['#ff1f8e','#6d28d9','#ec4899','#0a0a0a','#a855f7','#ffd166'];
+
+  function size(){
+    W = canvas.width = window.innerWidth * devicePixelRatio;
+    H = canvas.height = window.innerHeight * devicePixelRatio;
+  }
+  window.addEventListener('resize', size); size();
+
+  function launchConfetti(){
+    pieces = [];
+    const n = 170;
+    for(let i=0;i<n;i++){
+      pieces.push({
+        x: Math.random()*W,
+        y: -Math.random()*H*0.4,
+        w: (7+Math.random()*8)*devicePixelRatio,
+        h: (10+Math.random()*12)*devicePixelRatio,
+        vx: (-1+Math.random()*2)*devicePixelRatio,
+        vy: (2.5+Math.random()*3.5)*devicePixelRatio,
+        rot: Math.random()*Math.PI,
+        vr: (-0.2+Math.random()*0.4),
+        color: COLORS[(Math.random()*COLORS.length)|0]
+      });
+    }
+    endAt = performance.now() + 4200;
+    if(!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now){
+    ctx.clearRect(0,0,W,H);
+    let alive = false;
+    for(const p of pieces){
+      p.x += p.vx; p.y += p.vy; p.vy += 0.04*devicePixelRatio; p.rot += p.vr;
+      if(p.y < H + 40) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    }
+    if(alive && now < endAt){
+      raf = requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0,0,W,H);
+      raf = null;
+    }
+  }
+})();
+</script>
+</body>
+</html>
